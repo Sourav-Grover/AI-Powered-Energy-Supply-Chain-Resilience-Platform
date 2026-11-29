@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MIRSAD — AI-Powered Energy Supply Chain Resilience Platform. Real-time geopolitical risk monitoring, disruption scenario modeling, and adaptive procurement intelligence for India's energy security.">
+  <title>MIRSAD | مرصاد — Energy Supply Chain Resilience Platform</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>">
+
+  <!-- Leaflet.js -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css?v=10" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js?v=10"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js?v=10"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/design-system.css?v=16">
+  <link rel="stylesheet" href="css/layout.css?v=16">
+  <link rel="stylesheet" href="css/components.css?v=16">
+  <link rel="stylesheet" href="css/dashboard.css?v=16">
+  <link rel="stylesheet" href="css/map.css?v=16">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ═══════ Top Bar ═══════ -->
+  <header>
+    <div class="top-bar">
+      <div class="top-bar__brand">
+        <div class="top-bar__logo"><i data-lucide="telescope"></i></div>
+        <span class="top-bar__title">MIRSAD</span>
+      </div>
+
+      <nav class="top-bar__nav">
+        <button class="nav-tab active" data-view="command-center" id="nav-command-center">
+          <span class="nav-tab__icon"><i data-lucide="radio"></i></span>
+          Command Center
+        </button>
+        <button class="nav-tab" data-view="risk-intel" id="nav-risk-intel">
+          <span class="nav-tab__icon"><i data-lucide="bar-chart-2"></i></span>
+          Risk Intelligence
+        </button>
+        <button class="nav-tab" data-view="scenarios" id="nav-scenarios">
+          <span class="nav-tab__icon"><i data-lucide="activity"></i></span>
+          Scenarios
+        </button>
+        <button class="nav-tab" data-view="procurement" id="nav-procurement">
+          <span class="nav-tab__icon"><i data-lucide="ship"></i></span>
+          Procurement
+        </button>
+        <button class="nav-tab" data-view="reserves" id="nav-reserves">
+          <span class="nav-tab__icon"><i data-lucide="database"></i></span>
+          Reserves
+        </button>
+      </nav>
+
+      <div class="top-bar__status">
+        <!-- LLM Pool Health Badge -->
+        <div id="llm-pool-badge" class="llm-pool-badge" title="LLM Pool Status">
+          <i data-lucide="cpu"></i>
+          <span id="llm-pool-text">LLM Pool: —</span>
+        </div>
+        <div id="last-scan-badge" class="last-scan-badge" title="Auto-scans run 3x daily">
+          <i data-lucide="clock"></i>
+          <span id="last-scan-text">Last Scan: Loading...</span>
+        </div>
+        <button id="btn-trigger-scan" class="btn-scan-trigger" title="Run real-time intelligence scan via Render backend">
+          <i data-lucide="radar"></i>
+          <span id="scan-btn-text">Run Threat Scan</span>
+        </button>
+        <div style="display: flex; flex-direction: column; align-items: flex-end;">
+          <div class="status-indicator">
+            <div class="status-indicator__dot"></div>
+            <span>System Active</span>
+          </div>
+          <span style="font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-text-tertiary)" id="system-clock">--:--:-- IST</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Ticker -->
+    <div class="kpi-ticker" id="kpi-ticker">
+      <div class="kpi-item">
+        <span class="kpi-item__label">Loading...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════ Main Content ═══════ -->
+  <main class="main-content">
+
+    <!-- ════ View 1: Command Center ════ -->
+    <div class="view-panel active" id="command-center">
+      <div class="command-center">
+        
+        <!-- Map Area -->
+        <div class="command-center__map">
+          <div id="map-container" style="width: 100%; height: 100%;"></div>
+          
+          <!-- Sleek Floating Map Bar -->
+          <div class="map-floating-bar">
+            <div class="map-preset-pills">
+              <button class="btn btn--xs btn--ghost" onclick="window.app.mapEngine?.zoomTo('global')"><i data-lucide="globe"></i> Global</button>
+              <button class="btn btn--xs btn--ghost" onclick="window.app.mapEngine?.zoomTo('india')"><i data-lucide="map-pin"></i> India</button>
+              <button class="btn btn--xs btn--ghost" onclick="window.app.mapEngine?.zoomTo('hormuz')"><i data-lucide="swords"></i> Hormuz</button>
+              <button class="btn btn--xs btn--ghost" onclick="window.app.mapEngine?.zoomTo('redsea')"><i data-lucide="zap"></i> Red Sea</button>
+            </div>
+            <div class="map-layer-toggles">
+              <button class="layer-chip active" onclick="window.app.mapEngine?.toggleLayer('routes'); this.classList.toggle('active')"><i data-lucide="ship"></i> Routes</button>
+              <button class="layer-chip active" onclick="window.app.mapEngine?.toggleLayer('refineries'); this.classList.toggle('active')"><i data-lucide="factory"></i> Refineries</button>
+              <button class="layer-chip active" onclick="window.app.mapEngine?.toggleLayer('chokepoints'); this.classList.toggle('active')"><i data-lucide="alert-triangle"></i> Chokepoints</button>
+              <button class="layer-chip active" onclick="window.app.mapEngine?.toggleLayer('vessels'); this.classList.toggle('active')"><i data-lucide="anchor"></i> Vessels</button>
+              <button class="layer-chip active" onclick="window.app.mapEngine?.toggleLayer('sprSites'); this.classList.toggle('active')"><i data-lucide="database"></i> SPR</button>
+              <button class="layer-chip active" onclick="window.app.mapEngine?.toggleLayer('riskZones'); this.classList.toggle('active')"><i data-lucide="alert-circle"></i> Zones</button>
+            </div>
+          </div>
+
+          <!-- Compact Collapsible Legend -->
+          <details class="map-legend-pill">
+            <summary class="map-legend-pill__header"><i data-lucide="layers"></i> Legend</summary>
+            <div class="map-legend-pill__content">
+              <div class="map-legend__item"><div class="map-legend__color" style="background: var(--color-risk-low)"></div><span>Low Risk Route</span></div>
+              <div class="map-legend__item"><div class="map-legend__color" style="background: var(--color-risk-moderate)"></div><span>Moderate Risk</span></div>
+              <div class="map-legend__item"><div class="map-legend__color" style="background: var(--color-risk-elevated)"></div><span>Elevated Risk</span></div>
+              <div class="map-legend__item"><div class="map-legend__color" style="background: var(--color-risk-high)"></div><span>High Risk</span></div>
+              <div class="map-legend__item"><div class="map-legend__dot" style="background: var(--color-info)"></div><span>Refinery</span></div>
+              <div class="map-legend__item"><div class="map-legend__dot" style="background: var(--color-accent-primary)"></div><span>SPR Site</span></div>
+              <div class="map-legend__item"><div class="map-legend__dot" style="background: var(--color-risk-critical)"></div><span>Chokepoint</span></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Right Tabbed Sidebar -->
+        <div class="command-center__sidebar">
+          <!-- Sidebar Tabs Navigation -->
+          <div class="sidebar-tabs">
+            <button class="sidebar-tab active" data-sidebar-tab="overview"><i data-lucide="target"></i> Overview</button>
+            <button class="sidebar-tab" data-sidebar-tab="inspector"><i data-lucide="crosshair"></i> Inspector</button>
+            <button class="sidebar-tab" data-sidebar-tab="alerts"><i data-lucide="siren"></i> Alerts</button>
+            <button class="sidebar-tab" data-sidebar-tab="corridors"><i data-lucide="route"></i> Corridors</button>
+          </div>
+
+          <!-- Tab 1: Overview -->
+          <div class="sidebar-tab-panel active" id="sb-panel-overview">
+            <div class="sidebar-section" style="text-align: center; padding: var(--space-3) var(--space-4);">
+              <div class="sidebar-section__title"><i data-lucide="target"></i> MIRSAD RISK INDEX</div>
+              <div id="risk-gauge-container" style="display: flex; justify-content: center; margin: var(--space-2) 0;"></div>
+              
+              <!-- Plain English Explainable Risk Breakdown -->
+              <div class="explain-risk-card">
+                <div class="explain-risk-card__header"><i data-lucide="help-circle"></i> Why Risk is Elevated (77/100)</div>
+                <div class="explain-risk-item">
+                  <span class="explain-risk-item__pill explain-risk-item__pill--critical">Hormuz</span>
+                  <span><strong>55% of India crude</strong> transits Hormuz. High naval standoff & insurance surcharge risks.</span>
+                </div>
+                <div class="explain-risk-item">
+                  <span class="explain-risk-item__pill explain-risk-item__pill--high">Red Sea</span>
+                  <span>Bab-el-Mandeb threat forces Cape rerouting (+14 transit days, +$3.2M freight per VLCC).</span>
+                </div>
+                <div class="explain-risk-item">
+                  <span class="explain-risk-item__pill explain-risk-item__pill--moderate">Buffers</span>
+                  <span>9.5 days SPR stock + 64 days commercial stocks provide a strategic shock absorber.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sidebar-section">
+              <div class="sidebar-section__title"><i data-lucide="zap"></i> Agent Pipeline</div>
+              <div class="pipeline-status" id="pipeline-status">
+                <div class="pipeline-stage"><div class="pipeline-stage__dot"><i data-lucide="radio"></i></div></div>
+              </div>
+            </div>
+
+            <div class="sidebar-section">
+              <div class="sidebar-section__title"><i data-lucide="bot"></i> Active Agents</div>
+              <div id="agent-statuses" style="display: flex; flex-direction: column; gap: var(--space-2);"></div>
+            </div>
+          </div>
+
+          <!-- Tab: Artifact Telemetry Inspector -->
+          <div class="sidebar-tab-panel" id="sb-panel-inspector">
+            <div class="sidebar-section" id="inspector-content">
+              <!-- Empty State -->
+              <div class="inspector-empty-state" id="inspector-empty">
+                <div class="empty-state-icon"><i data-lucide="crosshair"></i></div>
+                <h4 style="margin: 0 0 6px 0; font-size: 13px; font-weight: 700; color: var(--color-text-primary);">Artifact Telemetry Inspector</h4>
+                <p style="font-size: 11px; color: var(--color-text-secondary); line-height: 1.45; margin: 0 0 14px 0;">
+                  Click any corridor, refinery, chokepoint, vessel, or SPR site on the map to inspect live operational telemetry, threat diagnostics, and mitigation pathways.
+                </p>
+                <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); margin-bottom: 8px;">
+                  Quick Artifact Presets
+                </div>
+                <div class="inspector-quick-chips">
+                  <button class="quick-chip" onclick="window.app?.selectQuickArtifact('chokepoint', 'hormuz')"><i data-lucide="alert-triangle"></i> Strait of Hormuz (Critical)</button>
+                  <button class="quick-chip" onclick="window.app?.selectQuickArtifact('chokepoint', 'bab-el-mandeb')"><i data-lucide="alert-triangle"></i> Bab-el-Mandeb (Critical)</button>
+                  <button class="quick-chip" onclick="window.app?.selectQuickArtifact('route', 'hormuz-jamnagar')"><i data-lucide="ship"></i> Persian Gulf → Jamnagar Route</button>
+                  <button class="quick-chip" onclick="window.app?.selectQuickArtifact('refinery', 'ref-ril-jam')"><i data-lucide="factory"></i> Jamnagar Refinery DTA (33 MMTPA)</button>
+                  <button class="quick-chip" onclick="window.app?.selectQuickArtifact('spr', 'spr-vizag')"><i data-lucide="database"></i> Visakhapatnam SPR (86.5% Fill)</button>
+                </div>
+              </div>
+
+              <!-- Filled State -->
+              <div class="inspector-details" id="inspector-details" style="display: none;"></div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Live Alerts -->
+          <div class="sidebar-tab-panel" id="sb-panel-alerts">
+            <div class="sidebar-section" style="flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; padding: var(--space-3);">
+              <div class="sidebar-section__title"><i data-lucide="siren"></i> Live Intelligence Alert Feed</div>
+              <div class="event-feed scroll-panel" id="alert-feed"></div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Corridors & Audit -->
+          <div class="sidebar-tab-panel" id="sb-panel-corridors">
+            <div class="sidebar-section">
+              <div class="sidebar-section__title"><i data-lucide="route"></i> Corridor Risk Breakdown</div>
+              <div class="corridor-list" id="corridor-overview"></div>
+            </div>
+
+            <div class="sidebar-section">
+              <div class="sidebar-section__title"><i data-lucide="clipboard-list"></i> System Audit Trail</div>
+              <div id="audit-trail"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ View 2: Risk Intelligence ════ -->
+    <div class="view-panel" id="risk-intel">
+      <div class="risk-intel">
+
+        <!-- Section 1: Header + Stats Row -->
+        <section class="ri-section">
+          <div class="ri-header">
+            <div class="ri-header__title">
+              <span class="icon"><i data-lucide="bar-chart-2"></i></span>
+              <h2>Risk Intelligence Dashboard</h2>
+            </div>
+          </div>
+          <div id="risk-stats"></div>
+        </section>
+
+        <!-- Section 2: Charts Row (Risk Trend + Import Sources) -->
+        <section class="ri-section ri-charts-row">
+          <div class="card ri-card">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="trending-up"></i> Risk Score Trend</span>
+            </div>
+            <div class="card__body ri-chart-body">
+              <div class="chart-container">
+                <canvas id="chart-risk-trend"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="card ri-card">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="database"></i> Import Source Distribution</span>
+            </div>
+            <div class="card__body ri-chart-body">
+              <div class="chart-container">
+                <canvas id="chart-import-sources"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Corridor Risk Radar (full width) -->
+        <section class="ri-section">
+          <div class="card ri-card">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="target"></i> Corridor Risk Radar</span>
+            </div>
+            <div class="card__body" style="height: 280px;">
+              <div class="chart-container">
+                <canvas id="chart-corridor-radar"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: Quantitative Supply Security Metrics -->
+        <section class="ri-section">
+          <div class="card ri-card">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="gauge"></i> Quantitative Supply Security Metrics</span>
+              <span class="badge badge--accent">Formula model</span>
+            </div>
+            <div class="card__body">
+              <div id="metrics-dashboard" class="metrics-grid">
+                <div class="metric-card metric-card--loading">
+                  <span class="metric-card__label">Run analysis to compute metrics...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 5: Predictive Risk Trajectory -->
+        <section class="ri-section">
+          <div class="card ri-card">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="trending-up"></i> Predictive Risk Trajectory</span>
+              <span class="badge badge--warning">7d / 30d forecast</span>
+            </div>
+            <div class="card__body">
+              <div id="trajectory-forecast" class="trajectory-container">
+                <div class="metric-card metric-card--loading">
+                  <span class="metric-card__label">Run analysis to generate forecast...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 6: Intelligence Sources & RAG Grounding -->
+        <section class="ri-section">
+          <div class="card ri-card">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="book-open"></i> Intelligence Sources & RAG Grounding</span>
+            </div>
+            <div class="card__body">
+              <div id="sources-indicator" class="sources-container">
+                <div class="metric-card metric-card--loading">
+                  <span class="metric-card__label">No analysis data yet...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+
+    <!-- ════ View 3: Scenario Modeller ════ -->
+    <div class="view-panel" id="scenarios">
+      <div class="scenario-view">
+        <!-- Left: Controls -->
+        <div class="scenario-view__controls">
+          <div style="margin-bottom: var(--space-4)">
+            <h2 style="font-size: var(--font-size-xl); font-weight: 700; margin-bottom: var(--space-2)"><i data-lucide="activity"></i> Scenario Modeller</h2>
+            <p style="font-size: var(--font-size-xs); color: var(--color-text-tertiary)">Select a disruption scenario and run simulation to compute cascading impacts.</p>
+          </div>
+          
+          <div id="scenario-selector"></div>
+
+          <!-- Timeline -->
+          <div style="margin-top: var(--space-4)">
+            <div class="sidebar-section__title"><i data-lucide="calendar"></i> Event Timeline</div>
+            <div id="scenario-timeline" style="max-height: 300px; overflow-y: auto; margin-top: var(--space-2)"></div>
+          </div>
+
+          <!-- Assumptions -->
+          <div style="margin-top: var(--space-4)">
+            <div class="sidebar-section__title"><i data-lucide="pin"></i> Assumptions (Testable)</div>
+            <div id="scenario-assumptions" style="display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2)"></div>
+          </div>
+        </div>
+
+        <!-- Right: Results -->
+        <div class="scenario-view__results">
+          <!-- Impact Summary -->
+          <div class="scenario-result-card" style="grid-column: 1 / -1">
+            <div class="scenario-result-card__header">
+              <span class="scenario-result-card__title"><i data-lucide="zap"></i> Impact Summary</span>
+            </div>
+            <div class="scenario-result-card__body" style="height: auto">
+              <div id="scenario-impact-summary">
+                <div class="empty-state">
+                  <div class="empty-state__icon"><i data-lucide="activity"></i></div>
+                  <div class="empty-state__text">Select a scenario and run simulation</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabbed Charts -->
+          <div class="scenario-result-card" style="grid-column: 1 / -1">
+            <div class="scenario-result-card__header">
+              <nav class="scenario-chart-tabs" id="scenario-chart-tabs">
+                <button class="scenario-chart-tab active" data-chart="price-trajectory">
+                  <i data-lucide="trending-up"></i> Brent Price
+                </button>
+                <button class="scenario-chart-tab" data-chart="gdp-trajectory">
+                  <i data-lucide="trending-down"></i> GDP
+                </button>
+                <button class="scenario-chart-tab" data-chart="refinery-impact">
+                  <i data-lucide="factory"></i> Refinery Util.
+                </button>
+                <button class="scenario-chart-tab" data-chart="supply-gap">
+                  <i data-lucide="bar-chart-2"></i> Supply Gap
+                </button>
+              </nav>
+            </div>
+            <div class="scenario-result-card__body" style="min-height: 300px;">
+              <div class="scenario-chart-panel active" id="panel-price-trajectory">
+                <div class="chart-container"><canvas id="chart-price-trajectory"></canvas></div>
+              </div>
+              <div class="scenario-chart-panel" id="panel-gdp-trajectory">
+                <div class="chart-container"><canvas id="chart-gdp-trajectory"></canvas></div>
+              </div>
+              <div class="scenario-chart-panel" id="panel-refinery-impact">
+                <div class="chart-container"><canvas id="chart-refinery-impact"></canvas></div>
+              </div>
+              <div class="scenario-chart-panel" id="panel-supply-gap">
+                <div class="chart-container"><canvas id="chart-supply-gap"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ View 4: Procurement ════ -->
+    <div class="view-panel" id="procurement">
+      <div class="procurement-view">
+        <div id="procurement-header"></div>
+        <div class="procurement-grid" id="procurement-grid"></div>
+      </div>
+    </div>
+
+    <!-- ════ View 5: Reserves ════ -->
+    <div class="view-panel" id="reserves">
+      <div class="reserves-view">
+        <div class="reserves-view__header">
+          <div class="section-header">
+            <div class="section-header__title">
+              <span class="icon"><i data-lucide="database"></i></span>
+              <h2>Strategic Petroleum Reserve Optimizer</h2>
+            </div>
+          </div>
+        </div>
+
+        <!-- Left Column -->
+        <div>
+          <!-- SPR Sites -->
+          <div class="card" style="margin-bottom: var(--space-4)">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="hard-hat"></i> SPR Sites</span>
+            </div>
+            <div class="card__body" id="spr-sites"></div>
+          </div>
+
+          <!-- Strategy Selector -->
+          <div class="card" style="margin-bottom: var(--space-4)">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="settings"></i> Drawdown Strategy</span>
+            </div>
+            <div class="card__body" id="strategy-selector"></div>
+          </div>
+
+          <!-- Recommendations -->
+          <div class="card">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="clipboard-list"></i> Recommendations</span>
+            </div>
+            <div class="card__body" id="reserve-recommendations"></div>
+          </div>
+        </div>
+
+        <!-- Right Column -->
+        <div>
+          <!-- Coverage Analysis -->
+          <div class="card" style="margin-bottom: var(--space-4)">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="bar-chart-2"></i> Coverage Analysis</span>
+            </div>
+            <div class="card__body" id="coverage-analysis"></div>
+          </div>
+
+          <!-- Drawdown Chart -->
+          <div class="card" style="margin-bottom: var(--space-4)">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="trending-down"></i> SPR Drawdown Projection</span>
+            </div>
+            <div class="card__body" style="min-height: 180px; flex: 1;">
+              <div class="chart-container">
+                <canvas id="chart-spr-drawdown"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- International Benchmarks -->
+          <div class="card">
+            <div class="card__header">
+              <span class="card__title"><i data-lucide="globe"></i> International SPR Benchmarks</span>
+            </div>
+            <div class="card__body" id="spr-benchmarks"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Main App Script -->
+<script type="module" src="js/app.js?v=17"></script>
+
+</body>
+</html>
